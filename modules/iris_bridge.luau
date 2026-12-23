@@ -41,15 +41,27 @@ local function answer(state, sender, message)
     local build = kind and state.handlers[kind]
     if not (build or hello) then return end
     local player = sender
-    if type(sender) ~= "table" then -- the event may pass a name instead of a player
-        player = state.players.get(type(sender) == "string" and sender or sender.Name)
+    if type(sender) ~= "table" then -- the event may pass a name or userdata instead of a player
+        local sender_name = type(sender) == "string" and sender or nil
+        if not sender_name and type(sender) == "userdata" then
+            local ok, value = pcall(function() return sender.Name end)
+            if ok and type(value) == "string" then sender_name = value end
+        end
+        player = sender_name and state.players.get(sender_name) or nil
     end
     if not player then return end
     local clock = os and os.clock
     local key = tostring(player.name) .. "|" .. message
     if clock then
-        if state.last[key] and clock() - state.last[key] < state.min_interval then return end
-        state.last[key] = clock()
+        local now = clock()
+        if state.last[key] and now - state.last[key] < state.min_interval then return end
+        state.last_hits = (state.last_hits or 0) + 1
+        if state.last_hits % 64 == 0 then
+            for k, ts in pairs(state.last) do
+                if now - ts >= state.min_interval then state.last[k] = nil end
+            end
+        end
+        state.last[key] = now
     end
     if hello then
         for _, id in ipairs(state.latest_order or {}) do
@@ -100,6 +112,16 @@ function IrisBridge.serve(console, kind, build)
     if not state then return false end
     state.handlers[kind] = build
     return true
+end
+
+-- Unregisters a Refresh handler (only if `build` matches, so a stopped old copy
+-- never clears a newer replacement).
+function IrisBridge.unserve(console, kind, build)
+    local store = console.shared
+    local state = type(store) == "table" and store.iris_report_bridge
+    if state and (build == nil or state.handlers[kind] == build) then
+        state.handlers[kind] = nil
+    end
 end
 
 -- One console line saying where a report went, so a missing window can be traced.

@@ -120,15 +120,24 @@ local function view_of(aggregated, opts)
     return renderer:attachments_view(aggregated, opts)
 end
 
+local function empty_note(aggregated, opts)
+    if #aggregated.items > 0 or not (opts.gun or opts.search ~= "") then return nil end
+    local known = opts.gun and WeaponData.TYPES[opts.gun] ~= nil
+    return string.format("No attachment kills%s.%s", renderer:scope(opts),
+        (opts.gun and not known) and string.format(' "%s" is not a gun this script knows: use its'
+            .. ' name as in the stat panel ("AKM") or its id ("AK_762").', opts.gun_name) or "")
+end
+
 -- Refresh in the viewer asks for "attachments|<name>|<gun>|<search>|<view>".
 -- Each player has at most one attachment report window; new options replace it.
-local function iris_report(player, view, opts)
+local function iris_report(player, view, opts, note)
     local name = tostring(player.name)
     local suffix = table.concat({ opts.view == "guns" and "by gun" or "", opts.gun_name, opts.search }, " ")
         :gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " ")
     local report = IrisReport.new("attachments:" .. name,
         "Attachments: " .. name .. (suffix ~= "" and (" (" .. suffix .. ")") or ""),
         IrisReport.refresh_request("attachments", name, opts.gun_name, opts.search, opts.view))
+    if note then report:text(note) end
     renderer:add_view(report, view)
     return report
 end
@@ -152,18 +161,14 @@ local function print_attachment_stats(target_player, options)
     local opts = settings(options)
     if opts.view == "fixture" then return print_fixture(player) end
     local aggregated = aggregate(player, opts)
-    if #aggregated.items == 0 and (opts.gun or opts.search ~= "") then
-        local known = opts.gun and WeaponData.TYPES[opts.gun] ~= nil
-        print(string.format("No attachment kills%s.%s", renderer:scope(opts),
-            (opts.gun and not known) and string.format(' "%s" is not a gun this script knows: use its'
-                .. ' name as in the stat panel ("AKM") or its id ("AK_762").', opts.gun_name) or ""))
-    end
+    local note = empty_note(aggregated, opts)
+    if note then print(note) end
     local view = view_of(aggregated, opts)
     if SHOW_IN ~= "iris" then
         renderer:print_view(view, opts.rows)
     end
     if SHOW_IN ~= "console" then
-        IrisBridge.publish(CONSOLE, iris_report(player, view, opts), PlayerLookup.humans(players),
+        IrisBridge.publish(CONSOLE, iris_report(player, view, opts, note), PlayerLookup.humans(players),
             tostring(player.name) .. "'s attachments")
     end
     return aggregated.items
@@ -180,7 +185,8 @@ if SHOW_IN ~= "console" then
         if not player then return nil end
         local opts = settings({ gun = gun, search = search, view = view })
         if opts.view == "fixture" then return nil end
-        return iris_report(player, view_of(aggregate(player, opts), opts), opts)
+        local aggregated = aggregate(player, opts)
+        return iris_report(player, view_of(aggregated, opts), opts, empty_note(aggregated, opts))
     end)
 end
 

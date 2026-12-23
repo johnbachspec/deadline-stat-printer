@@ -92,7 +92,7 @@ The console runs Deadline's modding API, documented at [recoil-group.github.io/d
 
 **Account recap** — level, unofficial prestige, XP to next level, kills, deaths, KDR, headshot / wallbang / explosive kill percentages, matches played, objectives captured, rounds fired, money spent (split by attachments vs weapons), tester status, time alive, distance travelled, owned weapons / attachments / camos, and per-match / per-minute averages.
 
-**Weapon table** — one row per weapon: kills, deaths while carrying it, deaths caused by it, w-KDR, share of kills, rounds fired, kills per minute, rounds fired per kill, weapon XP, time used, share of time used, and type. Legacy weapon ids are merged into their current weapon (e.g. `HK416A5` → `KF416`, `AKMN` → `AK_762`, `Glock17`/`Glock20` → `KOSCH`, `Vector` → `SCALAR` and `SA58` → `SG58`, which keep their old names "Vector" and "SA58").
+**Weapon table** — one row per weapon: kills, deaths while carrying it, deaths caused by it, w-KDR, share of kills, rounds fired, kills per minute, rounds fired per kill, weapon XP, time used, share of time used, and type. Legacy weapon ids are merged into their current weapon (e.g. `HK416A5` → `KF416`, `AKMN` → `AK_762`, `Glock17`/`Glock20` → `KOSCH`, `Vector` → `SCALAR` and `SA58` → `SG58`, which keep their old names "Vector" and "SA58"). `PARAGON` displays as "Deagle".
 
 **Attachment stats** — per-attachment kills and the guns with the most kills on it, by in-game name; optionally for one gun, filtered by name, or grouped by gun. Legacy attachment ids are folded into their current ids (`data/renames.csv`: deadline-balancing's rename list plus historical renames added here), and legacy gun ids into their current gun, so renamed or merged parts — e.g. `vector_9mm_bolt` + `vector_45acp_bolt` → `kalis_scalar_std_bcg` ("KALIS Scalar Standard (BCG)") — report unified totals.
 
@@ -110,7 +110,7 @@ These follow from how the game records stats, so they're worth knowing:
 | `Grenades + old RPG` | Kills the game counted toward the account total but never stored under a weapon. Thrown-grenade kills are still recorded with no weapon name today; rocket launcher kills were too until April 2025 (they now land on `RPG7` / `PSRL`). |
 | `% allK`, `% allT` | Relative to the weapons shown in the table (so they respect the filter). The recap above the table is always account-wide. |
 | `Level` | The game's level, from its progression table (caps at 85). |
-| `Prestige`, `Prestige Level` | Unofficial — the game has no prestige. `Prestige` is how many times the max-level XP total (4,678,000) has been earned; `Prestige Level` is the level the leftover XP would be worth on its own. Together they quantify progress past the level cap. |
+| `Prestige`, `Prestige Level` | Unofficial — the game has no prestige. `Prestige` is how many times the max-level XP total (4,803,000) has been earned; `Prestige Level` is the level the leftover XP would be worth on its own. Together they quantify progress past the level cap. |
 
 Career stats are not recorded in the lobby or in player-owned private servers, so a fresh account will show zeros.
 

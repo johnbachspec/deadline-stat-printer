@@ -9,14 +9,15 @@ local AttachmentLabels = {}
 AttachmentLabels.__index = AttachmentLabels
 
 local ACRONYMS = {
-    acog = "ACOG", afg = "AFG", ak = "AK", ar = "AR", bcm = "BCM", bt = "B&T", cqb = "CQB", dd = "DD",
-    ecm = "ECM", eotech = "EOTech", fal = "FAL", fmj = "FMJ", fmjbt = "FMJBT", fn = "FN", g3 = "G3",
-    hk = "HK", hp = "HP", jsp = "JSP", kac = "KAC", kag = "KAG", m4 = "M4", m4a1 = "M4A1", m16 = "M16",
-    mlok = "M-LOK", moa = "MOA", moe = "MOE", mp5 = "MP5", mp5k = "MP5K", mvg = "MVG", oem = "OEM",
-    otm = "OTM", pdw = "PDW", pepr = "P.E.P.R.", pmag = "PMAG", prs = "PRS", ps = "PS", psrl = "PSRL",
-    qd = "QD", rmr = "RMR", sa58 = "SA58", sat = "SAT", sc = "SC", scar = "SCAR", scarh = "SCAR-H",
-    scarl = "SCAR-L", sf = "SF", smr = "SMR", spr = "SPR", sro = "SRO", ssr = "SSR", std = "Standard",
-    urgi = "URG-I",
+    acog = "ACOG", afg = "AFG", ak = "AK", ak12 = "AK12", ak74 = "AK74", akm = "AKM", aks74u = "AKS74U",
+    ar = "AR", bcg = "BCG", bcm = "BCM", bt = "B&T", cqb = "CQB", dd = "DD", ecm = "ECM", eotech = "EOTech",
+    fal = "FAL", fmj = "FMJ", fmjbt = "FMJBT", fn = "FN", g3 = "G3", hk = "HK", hp = "HP", jsp = "JSP",
+    kac = "KAC", kag = "KAG", l5 = "L5", l6 = "L6", m4 = "M4", m4a1 = "M4A1", m16 = "M16", mlok = "M-LOK",
+    moa = "MOA", moe = "MOE", mp5 = "MP5", mp5k = "MP5K", mp9 = "MP9", mvg = "MVG", oem = "OEM", otm = "OTM",
+    p226 = "P226", p320 = "P320", pdw = "PDW", pepr = "P.E.P.R.", pf940 = "PF940", pmag = "PMAG", prs = "PRS",
+    ps = "PS", psrl = "PSRL", qd = "QD", rmr = "RMR", rpg = "RPG", sa58 = "SA58", sat = "SAT", sc = "SC",
+    scar = "SCAR", scarh = "SCAR-H", scarl = "SCAR-L", sf = "SF", smr = "SMR", spr = "SPR", sro = "SRO",
+    ssr = "SSR", std = "Standard", tmp = "TMP", tp9 = "TP9", tt33 = "TT33", urgi = "URG-I",
 }
 
 local function prettify(id)

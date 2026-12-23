@@ -166,7 +166,11 @@ local function sorted_rows(tbl, ui) -- rows in the order a header click picked; 
     return sort.rows
 end
 local function next_sort(tbl, sort, c) -- a header click: number columns most first, text A-Z; again reverses; a third time, server order
-    local first = (tbl.rows[1] and tbl.rows[1].number and tbl.rows[1].number[c]) and true or false
+    local first = false
+    for _, row in ipairs(tbl.rows) do
+        local value = row[c] and row[c][1]
+        if value and value ~= "" and value ~= "N/A" then first = (row.number and row.number[c]) and true or false; break end
+    end
     if not sort or sort.col ~= c then return { col = c, desc = first } end
     if sort.desc == first then return { col = c, desc = not first } end
     return nil
@@ -231,7 +235,7 @@ local function draw_table(tbl, ui)
         local ids, sort = slot_ids(tbl, 0, suffix), ui.sorts[tbl.key]
         for c = 1, n do
             local about = tbl.tips and tbl.tips[c] ~= "" and tbl.tips[c] or nil -- what the column means (server's tips line)
-            if room and tbl.columns[c] ~= "" and #tbl.columns[c] * HEAD_WIDTH + 1 > room then about = about and (tbl.columns[c] .. ": " .. about) or tbl.columns[c] end
+            if room and tbl.columns[c] ~= "" and ((utf8 and utf8.len(tbl.columns[c])) or #tbl.columns[c]) * HEAD_WIDTH + 1 > room then about = about and (tbl.columns[c] .. ": " .. about) or tbl.columns[c] end
             if #tbl.rows < 2 then cell(ids[c], styled(tbl.head, c, shared.iris_viewer_fonts), nil, about) -- nothing to sort: plain header
             elseif cell(ids[c], { rich(tbl.columns[c] .. (sort and sort.col == c and (sort.desc and " \u{25BC}" or " \u{25B2}") or "")) },
                 iris.SmallButton, about and (about .. "\n\n" .. SORT_TIP) or SORT_TIP).clicked() then

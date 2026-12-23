@@ -149,6 +149,11 @@ class TestAttachmentViews(unittest.TestCase):
         self.assertEqual([r[0] for r in parse_table(part)], ["CQR 15mm"])
         self.assertIn('No attachment kills on Nope. "Nope" is not a gun this script knows', output)
 
+    def test_unknown_gun_note_appears_in_iris(self):
+        after = "shared.print_attachment_stats('Tester', { gun = 'Nope' }); __frame(); __dump()"
+        output = run_script("print_attachment_stats.luau", self.players, prelude=viewer_prelude(), after=after)
+        self.assertTrue(any('No attachment kills on Nope.' in line for line in drawn(output)))
+
     def test_grouped_by_gun(self):
         output = run_script("print_attachment_stats.luau", self.players, settings=CONSOLE_TABLES,
                             after="shared.print_attachment_stats('Tester', { view = 'guns' })\n"

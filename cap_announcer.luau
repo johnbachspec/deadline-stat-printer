@@ -19,6 +19,7 @@
 
 local ANNOUNCE_IN = "announcement" -- "announcement" (banner for everyone), "notification", or "console"
 local CHAT_COMMAND = "!caps"       -- "" turns it off; the game's own command bot uses "-" commands
+local CHAT_COOLDOWN = 5            -- seconds between chat command answers, to prevent spam
 local POLL_SECONDS = 0.5
 local SEND_TO_IRIS = true          -- keep the "Captures" window in iris_viewer.luau up to date
 local RECENT = 8                   -- captures listed in that window
@@ -168,10 +169,17 @@ local function check()
     if text or reset then update_iris(false) end
 end
 
-local chat_connection = nil
+local chat_connection, last_chat = nil, nil
+local caps_handler = function() return captures_report() end
 if CHAT_COMMAND ~= "" and chat and chat.player_chatted then
     chat_connection = chat.player_chatted:Connect(function(sender, channel, content)
         if type(content) == "string" and string.lower(string.match(content, "^%s*(.-)%s*$") or "") == CHAT_COMMAND then
+            local clock = os and os.clock
+            if clock then
+                local now = clock()
+                if last_chat and now - last_chat < CHAT_COOLDOWN then return end
+                last_chat = now
+            end
             announce(standings_text())
         end
     end)
@@ -181,6 +189,9 @@ local function stop()
     running = false
     if chat_connection then
         pcall(function() chat_connection:Disconnect() end)
+    end
+    if IrisBridge and IrisBridge.unserve then
+        IrisBridge.unserve(CONSOLE, "caps", caps_handler)
     end
     if shared.stop_cap_announcer == stop then
         shared.stop_cap_announcer = nil
@@ -192,8 +203,7 @@ shared.caps = function()
     return standings()
 end
 if IrisReport then
-    IrisBridge.serve(CONSOLE, "caps",
-        function() return captures_report() end)
+    IrisBridge.serve(CONSOLE, "caps", caps_handler)
     update_iris(true)
 end
 

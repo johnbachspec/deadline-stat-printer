@@ -40,6 +40,21 @@ shared.stop_cap_announcer(); __caps.Bob = 5; __tick(); __say("!caps")
         self.assertEqual(output.count("ANNOUNCE: Alice captured a point (1 this match)"), 1)
         self.assertEqual(output.count("ANNOUNCE: Captures this match: Alice 1"), 1)
 
+    def test_chat_cooldown_and_stop_unserves_refresh(self):
+        prelude = CAP_PRELUDE + "on_client_event = { Connect = function() end }\n"
+        after = """
+print("-- step: spam")
+__say("!caps"); __say("!caps"); __say("!caps")
+print("-- step: unserve")
+assert(shared.iris_report_bridge.handlers.caps ~= nil)
+shared.stop_cap_announcer()
+print("HANDLER:" .. tostring(shared.iris_report_bridge.handlers.caps))
+"""
+        output = run_script("cap_announcer.luau", "nil", prelude=prelude, after=after)
+        steps = dict(part.split("\n", 1) for part in output.split("-- step: ")[1:])
+        self.assertEqual(steps["spam"].count("ANNOUNCE:"), 1)
+        self.assertIn("HANDLER:nil", steps["unserve"])
+
 
 # A mock of the client's Iris and both consoles' networking. Iris records what a
 # frame draws: widgets in __drawn, table cells in __grids[table id][row][column],

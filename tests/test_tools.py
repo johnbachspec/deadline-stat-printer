@@ -89,11 +89,19 @@ class TestLuauGeneration(unittest.TestCase):
         self.assertEqual(labels, {"aft_stock_cheek_piece": "Cheek Piece", "aft_stock_connector": "Connector"})
         labels = names_builder.part_labels(["x_castlenut", "x_castlenut_hk"], "X Castle Nut")
         self.assertEqual(labels, {"x_castlenut": "Standard", "x_castlenut_hk": "HK"})
+        labels = names_builder.part_labels(["lowenherz_tmp_lower_receiver"], "Löwenherz TMP")
+        self.assertEqual(labels, {"lowenherz_tmp_lower_receiver": "Lower Receiver"})
 
     def test_label_words(self):
         w = names_builder.label_word
         self.assertEqual([w(t) for t in ["bcg", "gen2", "20r", "ak74", "30mm", "5.45x39", "gasblock"]],
                          ["BCG", "Gen2", "20R", "AK74", "30mm", "5.45x39", "Gas Block"])
+
+    def test_fetch_upstream_strict_raises_data_error(self):
+        from unittest.mock import patch
+        with patch("urllib.request.urlopen", side_effect=OSError("offline")):
+            with self.assertRaises(dd.DataError):
+                dd.fetch_upstream("balancing.csv", strict=True)
 
 
 class TestGroupValidation(unittest.TestCase):

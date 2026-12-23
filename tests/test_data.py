@@ -38,9 +38,12 @@ class TestRenames(unittest.TestCase):
 
     def test_targets_are_current_ids(self):
         _, _, names = names_builder.load_names()
-        # Hand-added targets the balancing sheet has no row for (the game has them, the sheet does not).
-        unlisted = {"kosch_default_mag_release", "paramount_arms_slx_1.53inch_straight_spacer_alt",
-                    "paramount_arms_slx_1x_microprism_acss_g2_scope_alt", "whitner_defense_um3_mount"}
+        # Hand-added targets the balancing sheet has no row for (either the sheet omits them,
+        # or upstream dropped them without a rename: two .45 ACP rows and pf940_13r_plate).
+        unlisted = {"45acp_munitions_incorporated_230gr_subsonic_tmj", "45acp_phoenix_brass_230gr_fmj",
+                    "kosch_default_mag_release", "paramount_arms_slx_1.53inch_straight_spacer_alt",
+                    "paramount_arms_slx_1x_microprism_acss_g2_scope_alt", "pf940_13r_plate",
+                    "whitner_defense_um3_mount"}
         # Chains (A -> B, B -> C) are fine: the printer follows them, so only the last id must exist.
         missing = {n for n in dd.final_renames(self.aliases.items()).values() if n not in names} - unlisted
         self.assertEqual(missing, set())
@@ -105,8 +108,8 @@ class TestNames(unittest.TestCase):
                           "aft_sc_stock_buttpad", "aft_sc_stock_cheekpad"})
         self.assertEqual({k for k, v in groups.items() if v == "AFT SSR Stock"},
                          {"aft_ssr_stock_assembly", "aft_ssr_std_stock_riser", "aft_ssr_std_stock_buttpad"})
-        self.assertEqual(groups["insight_technology_an_paq_4a_ir_laser"],
-                         groups["insight_technology_an_paq_4a_carry_handle_mount"])
+        self.assertEqual(groups["percept_technology_an_paq_4a_ir_laser"],
+                         groups["percept_technology_an_paq_4a_carry_handle_mount"])
         # Products with swappable add-ons stay separate: the PT-1 takes a Tailhook adapter,
         # the Obsidian9 swaps pistons.
         self.assertFalse(any(k.startswith("veles_pt_1") for k in groups))
@@ -127,6 +130,10 @@ class TestWeapons(unittest.TestCase):
     def test_renamed_guns_keep_their_old_names(self):
         self.assertEqual((self.aliases["Vector"], self.types["SCALAR"], self.display["SCALAR"]), ("SCALAR", "SMG", "Vector"))
         self.assertEqual((self.aliases["SA58"], self.types["SG58"], self.display["SG58"]), ("SG58", "308", "SA58"))
+
+    def test_new_guns_typed_and_named(self):
+        self.assertEqual((self.types["PARAGON"], self.display["PARAGON"]), ("Pistol", "Deagle"))
+        self.assertEqual(self.types["TMP"], "SMG")
 
     def test_every_gun_in_balancing_has_a_type(self):
         # An untyped gun is "Unknown" and hidden from the stat panel by default (as SCALAR and SG58 were).

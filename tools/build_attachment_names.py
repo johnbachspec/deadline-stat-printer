@@ -31,6 +31,7 @@ import csv
 import io
 import re
 import sys
+import unicodedata
 
 import deadline_data as dd
 import luau_source as luau
@@ -122,7 +123,7 @@ def load_groups(names, path=dd.GROUPS_CSV):
 
 def fetch_upstream():
     """Download balancing.csv, replacing the local copy only if it parses sensibly."""
-    raw = dd.fetch_upstream("balancing.csv")
+    raw = dd.fetch_upstream("balancing.csv", strict=True)
     if raw is None:
         return
     try:
@@ -160,8 +161,9 @@ def part_labels(ids, pretty):
             if len(set(column)) != 1:
                 break
             shared += 1
-    name_words = set(re.findall(r"[a-z0-9]+", pretty.lower()))
-    compact_name = re.sub(r"[^a-z0-9]", "", pretty.lower())
+    plain_pretty = unicodedata.normalize("NFKD", pretty).encode("ascii", "ignore").decode("ascii").lower()
+    name_words = set(re.findall(r"[a-z0-9]+", plain_pretty))
+    compact_name = re.sub(r"[^a-z0-9]", "", plain_pretty)
 
     def tidy(tokens):
         tokens = [t for t in tokens if t not in name_words and t != "std"]

@@ -75,6 +75,13 @@ local function collect(player, filter, target, sort_by)
     }
 end
 
+local function empty_target_note(data, target)
+    if target == "" or #data.weapon_list > 0 then return nil end
+    local known = WeaponData.TYPES[WeaponData.resolve(target)] ~= nil
+    return string.format('No weapon stats for "%s".%s', target,
+        not known and ' That is not a gun this script knows: use its name ("AKM") or its id ("AK_762").' or "")
+end
+
 -- Refresh in the viewer asks for "stats|<name>|<filter>|<target>|<sort>".
 local function iris_report(data, filter, target, sort_by)
     local name = tostring(data.player_name)
@@ -84,6 +91,8 @@ local function iris_report(data, filter, target, sort_by)
         local shown = target ~= "" and target or (filter .. " weapons")
         report:text("Weapon table: only " .. shown .. ". The recap covers every weapon.")
     end
+    local note = empty_target_note(data, target)
+    if note then report:text(note) end
     renderer:add_to_report(report, data)
     return report
 end
@@ -114,6 +123,8 @@ local function print_player_stats(player, options_or_filter, target_override, so
     end
 
     local data = collect(target_p, filter, target, sort_by)
+    local note = empty_target_note(data, target)
+    if note then print(note) end
     if SHOW_IN ~= "iris" then
         renderer:print_report(data)
     end

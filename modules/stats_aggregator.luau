@@ -76,21 +76,30 @@ function Aggregator.account_totals(combined)
     return totals
 end
 
+-- Counts dense arrays with # and dictionary sets ({ id = true }) by truthy values.
+local function count_entries(items)
+    if type(items) ~= "table" then return 0 end
+    local n = #items
+    if n > 0 then return n end
+    for _, owned in pairs(items) do
+        if owned then n = n + 1 end
+    end
+    return n
+end
+
 -- Counts of owned weapons, attachments and camos.
 -- owned_camo is weapon -> camo -> true (older profiles: weapon -> list of camos).
 function Aggregator.collection(profile_stats)
     local player_stats = (profile_stats and profile_stats.player) or {}
     local counts = {
-        weapons = #(player_stats.owned_weapons or {}),
+        weapons = count_entries(player_stats.owned_weapons),
         attachments = 0,
         camos = 0,
     }
     for _, data in pairs((profile_stats and profile_stats.weapon) or {}) do
-        counts.attachments = counts.attachments + #(data.owned_attachments or {})
+        counts.attachments = counts.attachments + count_entries(data.owned_attachments)
         for _, camos in pairs(data.owned_camo or {}) do
-            for _, owned in pairs(camos) do
-                if owned then counts.camos = counts.camos + 1 end
-            end
+            counts.camos = counts.camos + count_entries(camos)
         end
     end
     return counts

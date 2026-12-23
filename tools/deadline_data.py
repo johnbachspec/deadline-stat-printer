@@ -122,13 +122,16 @@ def load_weapon_aliases(path=WEAPON_DATA_LUAU):
 
 # --- downloads -------------------------------------------------------------
 
-def fetch_upstream(filename):
-    """Raw bytes of a deadline-balancing file, or None (with a warning) if it cannot be downloaded."""
+def fetch_upstream(filename, strict=False):
+    """Raw bytes of a deadline-balancing file, or None (with a warning) if it cannot be downloaded.
+    With strict=True, raises DataError so --fetch runs (e.g. CI) fail instead of staying green."""
     url = UPSTREAM_BASE + filename
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "deadline-stat-printer"})
         with urllib.request.urlopen(req, timeout=30) as resp:
             return resp.read()
     except Exception as exc:
+        if strict:
+            raise DataError(f"could not fetch {url}: {exc}") from exc
         print(f"Warning: could not fetch {url} ({exc}); using the local copy.")
         return None

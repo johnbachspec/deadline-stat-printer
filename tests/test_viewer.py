@@ -168,6 +168,22 @@ __hover(key .. "4"); __frame(); print("-- hover"); __dump()
         self.assertIn("Tooltip Sort by this column. Click again to reverse, a third time for the original order",
                       drawn(steps["hover"]))
 
+    def test_numeric_column_sorts_desc_even_when_row_one_is_na(self):
+        after = r"""
+local R = require("x/modules/iris_report.luau")
+local report = R.new("attachments:NA", "NA", nil)
+report:section("All", true)
+report:columns({ "Name", "Kills" })
+report:row({ "first", "N/A" })
+report:row({ "low", "10" })
+report:row({ "high", "500" })
+for _, m in ipairs(report:messages()) do __deliver(m) end
+__frame(); __click("dsp:attachments:NA:2:2:0:2"); __frame(); __frame(); __dump()"""
+        output = run_script("iris_viewer.luau", "nil", prelude=iris_mocks(), after=after)
+        table = only_table(output, 2)
+        self.assertEqual(table[0][1], "Kills \u25bc")
+        self.assertEqual([r[0] for r in table[1:]], ["high", "low", "first"])
+
     def test_reports_sent_before_the_viewer_starts_arrive_when_it_does(self):
         # e.g. Client Autorun starts the viewer after the stat scripts already ran: its hello
         # gets the server's kept copies resent.

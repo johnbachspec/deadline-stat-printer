@@ -40,7 +40,7 @@ def merge_pairs(local_pairs, upstream_pairs):
 
 
 def fetch_upstream():
-    raw = dd.fetch_upstream("renames.csv")
+    raw = dd.fetch_upstream("renames.csv", strict=True)
     if raw is None:
         return
     upstream = dict(dd.parse_renames(raw.decode("utf-8-sig"), "upstream renames.csv"))
