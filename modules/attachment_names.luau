@@ -122,7 +122,7 @@ local GROUPS = {
 
 return {
     VERSION = "0.25.5",
-    UPDATED = "Thu Dec 24 02:45:38 2026",
+    UPDATED = "Fri Dec 25 18:28:36 2026",
     COUNT = 2773,
     NAMES = NAMES,
     GROUPS = GROUPS,
