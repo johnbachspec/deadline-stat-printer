@@ -87,7 +87,7 @@ local function count_entries(items)
     return n
 end
 
--- Counts of owned weapons, attachments and camos.
+-- Counts of owned weapons, attachments, camos and tape items.
 -- owned_camo is weapon -> camo -> true (older profiles: weapon -> list of camos).
 function Aggregator.collection(profile_stats)
     local player_stats = (profile_stats and profile_stats.player) or {}
@@ -95,12 +95,18 @@ function Aggregator.collection(profile_stats)
         weapons = count_entries(player_stats.owned_weapons),
         attachments = 0,
         camos = 0,
+        tape_designs = 0,
+        tape_generators = 0,
+        tape_slots = 0,
     }
     for _, data in pairs((profile_stats and profile_stats.weapon) or {}) do
         counts.attachments = counts.attachments + count_entries(data.owned_attachments)
         for _, camos in pairs(data.owned_camo or {}) do
             counts.camos = counts.camos + count_entries(camos)
         end
+        counts.tape_designs = counts.tape_designs + count_entries(data.owned_tape_designs)
+        counts.tape_generators = counts.tape_generators + count_entries(data.owned_tape_generators)
+        counts.tape_slots = counts.tape_slots + (tonumber(data.tape_slots) or 0)
     end
     return counts
 end

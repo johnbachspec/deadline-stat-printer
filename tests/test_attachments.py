@@ -154,6 +154,35 @@ class TestAttachmentViews(unittest.TestCase):
         output = run_script("print_attachment_stats.luau", self.players, prelude=viewer_prelude(), after=after)
         self.assertTrue(any('No attachment kills on Nope.' in line for line in drawn(output)))
 
+    def test_experience_column_in_console_and_iris_including_groups_and_renames(self):
+        xp_profile = """{ weapon = {
+          AK_762 = { attachment_stats = {
+            ["10mm_thread_protector"] = { kills = 10, experience = 1200 },
+            aft_stock_cheek_piece = { kills = 5, experience = 500 },
+            aft_stock_connector = { kills = 5, experience = 500 },
+            aft_stock_shoulder_piece = { kills = 5, experience = 500 },
+          } },
+          AKMN = { attachment_stats = {
+            ["10mm_thread_protector"] = { kills = 2, experience = 300 },
+          } },
+          M4A1 = { attachment_stats = {
+            ["15mm_cqr"] = { kills = 4, experience = 950 },
+          } },
+        } }"""
+        players = players_lua(xp_profile)
+        after = ("shared.print_attachment_stats('Tester', { gun = 'AKM' })\n"
+                 "shared.print_attachment_stats('Tester', { view = 'guns' })\n"
+                 "shared.print_attachment_stats('Tester')\n__frame(); __dump()")
+        output = run_script("print_attachment_stats.luau", players, settings=CONSOLE_TABLES,
+                            prelude=viewer_prelude(), after=after)
+        self.assertIn("10mm Thread Protector | Kills: 12     | XP: 1,500", output)  # AK_762 + AKMN XP summed
+        self.assertIn("AFT Stock (3 pieces)  | Kills: 5      | XP: 500", output)    # grouped XP counted once
+        self.assertIn("CQR 15mm              | Kills: 4      | XP: 950", output)
+        tables = grids(output)
+        main_tbl = next(rows for rows in tables.values() if rows[0][:4] == ["#", "Attachment", "Kills", "XP"] and len(rows[0]) == 8)
+        self.assertEqual(main_tbl[1][:4], ["1", "10mm Thread Protector", "12", "1,500"])
+        self.assertEqual(main_tbl[2][:4], ["2", "AFT Stock (3 pieces)", "5", "500"])
+
     def test_grouped_by_gun(self):
         output = run_script("print_attachment_stats.luau", self.players, settings=CONSOLE_TABLES,
                             after="shared.print_attachment_stats('Tester', { view = 'guns' })\n"

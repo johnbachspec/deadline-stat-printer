@@ -1,14 +1,32 @@
 """explore_console.luau under the luau CLI: what it surveys, and that it only calls read-only getters."""
+import re
 import unittest
 
 from support import fixture_profile_lua, lua_string, needs_luau, players_lua, run_script
 import fixture_replay as fx  # noqa: E402
 
 
+CHUNK_RE = re.compile(r"^DSP_EXPLORE_(\d+)/(\d+):<<<(.*)>>>$")
+
+
+def decode_clumped(output):
+    """Unpacks DSP_EXPLORE_i/n:<<<...>>> chunks back into newline-joined lines."""
+    lines = []
+    chunks = output.splitlines()
+    for i, chunk in enumerate(chunks, 1):
+        m = CHUNK_RE.match(chunk)
+        assert m, f"expected clumped chunk line, got: {chunk[:80]!r}"
+        assert (int(m.group(1)), int(m.group(2))) == (i, len(chunks))
+        lines.extend(m.group(3).split("<|>"))
+    return "\n".join(lines)
+
+
 @needs_luau
 class TestConsoleExplorer(unittest.TestCase):
     def test_surveys_globals_players_profile_and_shared(self):
-        output = run_script("explore_console.luau", players_lua(fixture_profile_lua(fx.load_fixture())))
+        raw = run_script("explore_console.luau", players_lua(fixture_profile_lua(fx.load_fixture())))
+        self.assertLessEqual(len(raw.splitlines()), 3)  # clumped into a few copy-friendly chunks
+        output = decode_clumped(raw)
         for section in ["===== GLOBALS", "===== PLAYERS", "===== PROFILE (Tester)", "===== SHARED", "===== END"]:
             self.assertIn(section, output)
         self.assertIn("players: 2 names", output)
@@ -16,7 +34,37 @@ class TestConsoleExplorer(unittest.TestCase):
         # Big maps are summarized, not dumped: one line for 29 weapons, keys across entries, one entry's shape.
         self.assertIn("profile.weapon = table of 29, e.g. AK12", output)
         self.assertIn("profile.weapon entries have: attachment_stats x29", output)
+        self.assertIn("profile.weapon keys (29): ", output)
         self.assertLess(len(output.splitlines()), 150)
+
+    def test_skips_signal_noise_and_dumps_extra_globals(self):
+        prelude = (
+            "local node; node = { Connected = true, _fn = function() end, _next = false, _prev = false }\n"
+            "node._signal = { _head = node }\n"
+            "local game_data = { map_code = { changed = { _head = node }, value = 'misc_shooting_range' } }\n"
+            "local config = { weapon_names = { 'TMP', 'PARAGON', 'M4A1' },\n"
+            "  lighting_presets = { day = { huge = 1 }, night = { huge = 2 } },\n"
+            "  sound_presets = { default = { x = 1 } } }\n"
+            "local balancing = { version = '0.25.5' }\n"
+            "local voxel = { cast = function() end }\n"
+        )
+        output = decode_clumped(run_script("explore_console.luau", players_lua("{ weapon = { M4A1 = {}, TMP = {} } }"),
+                                           prelude=prelude))
+        self.assertIn("game_data.map_code.changed = skipped", output)
+        self.assertNotIn("_signal", output)
+        self.assertIn("config.lighting_presets (2): day, night", output)
+        self.assertIn("config.sound_presets (1): default", output)
+        self.assertIn("config.weapon_names (3): M4A1, PARAGON, TMP", output)
+        self.assertIn("balancing.version = string \"0.25.5\"", output)
+        self.assertIn("voxel: 1 names", output)
+        self.assertIn("profile.weapon keys (2): M4A1, TMP", output)
+
+    def test_unclumped_mode_prints_one_line_each(self):
+        raw = run_script("explore_console.luau", players_lua("{ player = { total_kills = 1 } }"),
+                         settings={"CLUMP": False})
+        self.assertNotIn("DSP_EXPLORE_", raw)
+        self.assertIn("===== GLOBALS =====", raw.splitlines())
+        self.assertIn("===== END =====", raw.splitlines())
 
     def test_live_section_calls_only_the_listed_getters(self):
         actions = ["ban_from_server", "deal_damage", "equip_weapon", "explode", "fire_client", "give_money",
@@ -49,7 +97,7 @@ class TestConsoleExplorer(unittest.TestCase):
             for table, acts in api_actions.items())
         prelude += ("\nlocal config = { weapon_names = { 'AK12', 'M4A1' } }"
                     "\nlocal sharedvars = { sv_spawning_enabled = true }")
-        output = run_script("explore_console.luau", players, prelude=prelude)
+        output = decode_clumped(run_script("explore_console.luau", players, prelude=prelude))
         self.assertNotIn("ACTION CALLED", output)
         self.assertIn("kill = function", output)       # listed, not run
         self.assertIn("  set_map = function", output)  # API table functions listed, not run
@@ -80,7 +128,7 @@ class TestConsoleExplorer(unittest.TestCase):
         profile = (f"{{ player = {{ {fields}, owned_weapons = {{ {owned} }}, weapon_use_time = {{ AK12 = 5 }} }},\n"
                    f"  weapon = {{ AK12 = {{ kills = 1, attachment_stats = {{ {attachments} }},\n"
                    f"    owned_attachments = {{ {owned_atts} }}, owned_camo = {{ {camo} }} }} }} }}")
-        output = run_script("explore_console.luau", players_lua(profile))
+        output = decode_clumped(run_script("explore_console.luau", players_lua(profile)))
         for i in range(11):
             self.assertIn(f"profile.player.field_{i} = number {i}", output)
         self.assertIn("profile.player.weapon_use_time.AK12 = number 5", output)

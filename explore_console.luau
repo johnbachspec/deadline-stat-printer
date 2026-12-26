@@ -28,6 +28,9 @@ local MAX_LISTED = 40
 local MAX_COLLECTION_LISTED = 12
 local STRING_LIMIT = 40  -- characters shown per string; weapon setups get WEAPON_STRING_LIMIT
 local WEAPON_STRING_LIMIT = 400
+local CLUMP = true       -- true: pack output into a few delimited chunks for easy copying; false: one line each
+local CHUNK_SIZE = 3500  -- max bytes per chunk when CLUMP is true
+local DELIM = "<|>"      -- separates lines inside a chunk
 
 local LIVE_GETTERS = {
     "is_alive", "get_health", "get_team", "get_position", "get_active_slot", "get_animation_speed",
@@ -37,6 +40,33 @@ local WEAPON_SLOTS = { "primary", "secondary", "throwable1", "throwable2" }
 
 local type_of = typeof or type
 local string_limit = STRING_LIMIT
+local lines = {}
+
+local function emit(line)
+    if CLUMP then
+        table.insert(lines, (tostring(line):gsub("[\r\n]", " ")))
+    else
+        print(line)
+    end
+end
+
+local function flush()
+    if not CLUMP then return end
+    local chunks, buf, len = {}, {}, 0
+    for _, line in ipairs(lines) do
+        local add = #line + (#buf > 0 and #DELIM or 0)
+        if #buf > 0 and len + add > CHUNK_SIZE then
+            table.insert(chunks, table.concat(buf, DELIM))
+            buf, len, add = {}, 0, #line
+        end
+        table.insert(buf, line)
+        len = len + add
+    end
+    if #buf > 0 then table.insert(chunks, table.concat(buf, DELIM)) end
+    for i, chunk in ipairs(chunks) do
+        print(string.format("DSP_EXPLORE_%d/%d:<<<%s>>>", i, #chunks, chunk))
+    end
+end
 
 local function describe(value)
     local t = type_of(value)
@@ -75,18 +105,32 @@ local function is_collection(t, n)
     return true
 end
 
+-- Keys whose subtrees are noisy linked lists (Signal internals) or huge presets summarized by count.
+local SKIP_KEYS = { changed = true, _head = true, _next = true, _prev = true, _signal = true }
+local SUMMARY_ONLY = { ["config.lighting_presets"] = true, ["config.sound_presets"] = true }
+
+local function list_all_keys(label, t)
+    if type(t) ~= "table" then emit(label .. " = " .. describe(t)); return end
+    local keys = sorted_keys(t)
+    local out = {}
+    for _, k in ipairs(keys) do table.insert(out, tostring(k)) end
+    emit(string.format("%s (%d): %s", label, #out, table.concat(out, ", ")))
+end
+
 -- One line per key path. A big collection (one entry per weapon, attachment, ...)
 -- prints its size and a few keys, the keys its entries have, then its largest entry.
 local function survey(value, path, depth)
     if type(value) ~= "table" then
-        print(path .. " = " .. describe(value))
+        emit(path .. " = " .. describe(value))
         return
     end
     local n = size_of(value)
     if n == 0 then
-        print(path .. " = {}")
+        emit(path .. " = {}")
+    elseif SUMMARY_ONLY[path] then
+        list_all_keys(path, value)
     elseif depth >= MAX_DEPTH then
-        print(string.format("%s = table of %d (not expanded)", path, n))
+        emit(string.format("%s = table of %d (not expanded)", path, n))
     elseif n > MAX_LISTED or (n > MAX_COLLECTION_LISTED and is_collection(value, n)) then
         local keys, examples = sorted_keys(value), {}
         for i = 1, math.min(5, #keys) do table.insert(examples, tostring(keys[i])) end
@@ -96,7 +140,7 @@ local function survey(value, path, depth)
             local child_size = type(child) == "table" and size_of(child) or 0
             if child_size > largest_size then largest, largest_size = k, child_size end
         end
-        print(string.format("%s = table of %d, e.g. %s", path, n, table.concat(examples, ", ")))
+        emit(string.format("%s = table of %d, e.g. %s", path, n, table.concat(examples, ", ")))
         -- Keys found across all entries, so fields only some entries have still show up.
         local seen, names = {}, {}
         for _, child in pairs(value) do
@@ -112,14 +156,18 @@ local function survey(value, path, depth)
             table.sort(names)
             local parts = {}
             for _, name in ipairs(names) do table.insert(parts, name .. " x" .. seen[name]) end
-            print(string.format("%s entries have: %s", path, table.concat(parts, ", ")))
+            emit(string.format("%s entries have: %s", path, table.concat(parts, ", ")))
         elseif #names > 40 then
-            print(string.format("%s entries have %d different keys", path, #names))
+            emit(string.format("%s entries have %d different keys", path, #names))
         end
         survey(value[largest], string.format("%s[%s]", path, tostring(largest)), depth + 1)
     else
         for _, k in ipairs(sorted_keys(value)) do
-            survey(value[k], path .. "." .. tostring(k), depth + 1)
+            if SKIP_KEYS[k] and type(value[k]) == "table" then
+                emit(path .. "." .. tostring(k) .. " = skipped (" .. size_of(value[k]) .. " fields)")
+            else
+                survey(value[k], path .. "." .. tostring(k), depth + 1)
+            end
         end
     end
 end
@@ -127,25 +175,25 @@ end
 -- Names and kinds of one level of a table (functions are listed, not called).
 local function list_names(label, t)
     if type(t) ~= "table" then
-        print(label .. " = " .. describe(t))
+        emit(label .. " = " .. describe(t))
         return
     end
-    print(string.format("%s: %d names", label, size_of(t)))
+    emit(string.format("%s: %d names", label, size_of(t)))
     for _, k in ipairs(sorted_keys(t)) do
-        print("  " .. tostring(k) .. " = " .. describe(t[k]))
+        emit("  " .. tostring(k) .. " = " .. describe(t[k]))
     end
     local ok, mt = pcall(getmetatable, t)
-    if ok and mt ~= nil then print("  (metatable: " .. describe(mt) .. ")") end
+    if ok and mt ~= nil then emit("  (metatable: " .. describe(mt) .. ")") end
 end
 
 -- Surveys what fn returns, or prints why it failed.
 local function call(label, fn)
     local ok, result = pcall(fn)
-    if ok then survey(result, label, 0) else print(label .. " failed: " .. tostring(result)) end
+    if ok then survey(result, label, 0) else emit(label .. " failed: " .. tostring(result)) end
 end
 
 return (function(report) report() end)(function() -- report: a second part with its own 255 lines (README.md, "The Fiu 255-line limit")
-print("===== GLOBALS =====")
+emit("===== GLOBALS =====")
 -- The documented globals; reading one that is not defined just gives nil.
 local PROBES = {
     { "players", function() return players end }, { "shared", function() return shared end },
@@ -167,7 +215,7 @@ local found = {}
 for _, probe in ipairs(PROBES) do
     local ok, value = pcall(probe[2])
     if ok then found[probe[1]] = value end
-    print(string.format("  %-18s %s", probe[1], ok and describe(value) or ("error: " .. tostring(value))))
+    emit(string.format("  %-18s %s", probe[1], ok and describe(value) or ("error: " .. tostring(value))))
 end
 -- What the API tables offer (functions listed, not called).
 for _, name in ipairs({ "weapons", "map", "gamemode", "chat", "spawning", "time", "query", "tags", "sound" }) do
@@ -175,15 +223,23 @@ for _, name in ipairs({ "weapons", "map", "gamemode", "chat", "spawning", "time"
 end
 list_names("_G", _G) -- everything else the environment defines
 
-print("===== GAME DATA =====")
+emit("===== GAME DATA =====")
 call("game_data", function() return game_data end) -- undocumented; maybe match / objective state
 call("config", function() return config end)
+if type(config) == "table" and type(config.weapon_names) == "table" then
+    local names = {}
+    for _, v in ipairs(config.weapon_names) do table.insert(names, tostring(v)) end
+    table.sort(names)
+    emit(string.format("config.weapon_names (%d): %s", #names, table.concat(names, ", ")))
+end
+call("balancing", function() return balancing end)
+list_names("voxel", voxel)
 call("sharedvars", function() return sharedvars end)
 call("sharedvars_descriptions", function() return sharedvars_descriptions end)
 call("gamemode.available_gamemodes", function() return gamemode.available_gamemodes end)
 call("map.get_maps()", function() return map.get_maps() end)
 
-print("===== PLAYERS =====")
+emit("===== PLAYERS =====")
 list_names("players", players)
 local target = nil
 if players and type(players.get_all) == "function" then
@@ -194,10 +250,14 @@ if players and type(players.get_all) == "function" then
 end
 if target then
     list_names("player " .. tostring(target.name), target)
-    print("===== PROFILE (" .. tostring(target.name) .. ") =====")
-    call("profile", function() return target.get_profile_stats() end)
+    emit("===== PROFILE (" .. tostring(target.name) .. ") =====")
+    local profile = select(2, pcall(function() return target.get_profile_stats() end))
+    call("profile", function() return profile end)
+    if type(profile) == "table" and type(profile.weapon) == "table" then
+        list_all_keys("profile.weapon keys", profile.weapon)
+    end
 
-    print("===== LIVE (" .. tostring(target.name) .. ") =====")
+    emit("===== LIVE (" .. tostring(target.name) .. ") =====")
     for _, getter in ipairs(LIVE_GETTERS) do
         if type(target[getter]) == "function" then
             call(getter .. "()", function() return target[getter]() end)
@@ -217,10 +277,11 @@ if target then
     string_limit = STRING_LIMIT
     call("#players.get_alive()", function() return #players.get_alive() end)
 else
-    print("no player found")
+    emit("no player found")
 end
 
-print("===== SHARED =====")
+emit("===== SHARED =====")
 list_names("shared", shared)
-print("===== END =====")
+emit("===== END =====")
+flush()
 end)

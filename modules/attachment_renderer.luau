@@ -12,8 +12,11 @@ AttachmentRenderer.__index = AttachmentRenderer
 local NAME_COLUMN_MAX = 72 -- longer names overflow their own row instead of widening every row
 
 local ATTACHMENT_COLUMNS = { "#", "Attachment", "Kills", "Top gun", "Top gun kills", "Other guns", "Guns" }
+local ATTACHMENT_XP_COLUMNS = { "#", "Attachment", "Kills", "XP", "Top gun", "Top gun kills", "Other guns", "Guns" }
 local ONE_GUN_COLUMNS = { "#", "Attachment", "Kills" }
+local ONE_GUN_XP_COLUMNS = { "#", "Attachment", "Kills", "XP" }
 local BY_GUN_COLUMNS = { "#", "Attachment", "Kills", "All guns" }
+local BY_GUN_XP_COLUMNS = { "#", "Attachment", "Kills", "XP", "All guns" }
 local TIPS = { -- hover text for the viewer's section headers
     attachments = "Every attachment this player has kills with, most kills first. Hover a column's name for what it means",
     one_gun = "Every attachment this player has kills with on this gun, most kills first",
@@ -21,6 +24,7 @@ local TIPS = { -- hover text for the viewer's section headers
 }
 local COLUMN_TIPS = { -- hover text for the viewer's table headers
     ["#"] = "Rank by kills", ["Kills"] = "Kills with it equipped (in a gun's table: on that gun)",
+    ["XP"] = "XP earned with it equipped (in a gun's table: on that gun)",
     ["Top gun"] = "The gun it got the most kills on", ["Top gun kills"] = "Its kills on that gun",
     ["Other guns"] = "The next guns by kills", ["Guns"] = "How many guns it has kills on",
     ["All guns"] = "Its kills on every gun",
@@ -68,12 +72,29 @@ end
 local function kills_line(cells, name)
     return string.format("#%-3s %s | Kills: %-6s", cells[1], name, cells[3])
 end
+local function kills_xp_line(cells, name)
+    return kills_line(cells, name) .. string.format(" | XP: %-8s", cells[4])
+end
 local function attachment_line(cells, name)
     local line = kills_line(cells, name) .. string.format(" | Top Gun: %s (%s)", cells[4], cells[5])
     return cells[6] ~= "" and (line .. " | Also: " .. cells[6]) or line
 end
+local function attachment_xp_line(cells, name)
+    local line = kills_xp_line(cells, name) .. string.format(" | Top Gun: %s (%s)", cells[5], cells[6])
+    return cells[7] ~= "" and (line .. " | Also: " .. cells[7]) or line
+end
 local function by_gun_line(cells, name)
     return kills_line(cells, name) .. (cells[4] and (" | All guns: " .. cells[4]) or "")
+end
+local function by_gun_xp_line(cells, name)
+    return kills_xp_line(cells, name) .. (cells[5] and (" | All guns: " .. cells[5]) or "")
+end
+
+local function any_xp(items)
+    for _, item in ipairs(items) do
+        if (item.xp or 0) > 0 then return true end
+    end
+    return false
 end
 
 local function plural(count, word)
@@ -88,13 +109,23 @@ end
 -- the gun columns are left out.
 function AttachmentRenderer:attachments_view(aggregated, opts)
     opts = opts or {}
-    local items, scope, rows = aggregated.items, self:scope(opts), {}
+    local items, scope, rows, xp = aggregated.items, self:scope(opts), {}, any_xp(aggregated.items)
     for i, item in ipairs(items) do
         local name = self.labels:name(item)
-        rows[i] = opts.gun and { tostring(i), name, tostring(item.kills) }
-            or { tostring(i), name, tostring(item.kills), self:gun_name(item.top_gun), tostring(item.top_gun_kills),
+        if opts.gun then
+            rows[i] = xp and { tostring(i), name, tostring(item.kills), self.fmt.format_num(item.xp) }
+                or { tostring(i), name, tostring(item.kills) }
+        elseif xp then
+            rows[i] = { tostring(i), name, tostring(item.kills), self.fmt.format_num(item.xp),
+                self:gun_name(item.top_gun), tostring(item.top_gun_kills), self:other_guns(item), tostring(#(item.guns or {})) }
+        else
+            rows[i] = { tostring(i), name, tostring(item.kills), self:gun_name(item.top_gun), tostring(item.top_gun_kills),
                 self:other_guns(item), tostring(#(item.guns or {})) }
+        end
     end
+    local cols = opts.gun and (xp and ONE_GUN_XP_COLUMNS or ONE_GUN_COLUMNS)
+        or (xp and ATTACHMENT_XP_COLUMNS or ATTACHMENT_COLUMNS)
+    local line = opts.gun and (xp and kills_xp_line or kills_line) or (xp and attachment_xp_line or attachment_line)
     return {
         banner = string.format("================ %s%d ATTACHMENTS BY KILLS%s ================",
             scope == "" and "ALL " or "", #items, string.upper(scope)),
@@ -102,9 +133,9 @@ function AttachmentRenderer:attachments_view(aggregated, opts)
             title = string.format("%s%d attachments%s by kills", (scope == "" and not opts.gun) and "All " or "", #items, scope),
             open = true,
             tip = opts.gun and TIPS.one_gun or TIPS.attachments,
-            columns = opts.gun and ONE_GUN_COLUMNS or ATTACHMENT_COLUMNS,
+            columns = cols,
             rows = rows,
-            line = opts.gun and kills_line or attachment_line,
+            line = line,
         } },
     }
 end
@@ -115,9 +146,10 @@ end
 function AttachmentRenderer:guns_view(by_gun, opts)
     local all_guns, scope, tables = not (opts and opts.gun), self:scope(opts), {}
     for g, gun in ipairs(by_gun) do
-        local rows = {}
+        local rows, xp = {}, any_xp(gun.items)
         for i, entry in ipairs(gun.items) do
             rows[i] = { tostring(i), self.labels:name(entry.item), tostring(entry.kills) }
+            if xp then table.insert(rows[i], self.fmt.format_num(entry.xp)) end
             if all_guns then table.insert(rows[i], tostring(entry.item.kills)) end
         end
         local name, count = self:gun_name(gun.id), plural(#gun.items, "attachment")
@@ -126,9 +158,10 @@ function AttachmentRenderer:guns_view(by_gun, opts)
             title = name .. " (" .. count .. ")",
             open = g == 1,
             tip = TIPS.by_gun,
-            columns = all_guns and BY_GUN_COLUMNS or ONE_GUN_COLUMNS,
+            columns = all_guns and (xp and BY_GUN_XP_COLUMNS or BY_GUN_COLUMNS)
+                or (xp and ONE_GUN_XP_COLUMNS or ONE_GUN_COLUMNS),
             rows = rows,
-            line = by_gun_line,
+            line = xp and by_gun_xp_line or by_gun_line,
         }
     end
     return {

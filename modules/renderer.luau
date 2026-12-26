@@ -97,6 +97,12 @@ function Renderer:recap_cells(data)
             { "Owned Camos:", fmt.format_num(s.collection.camos) },
         },
     }
+    local col = s.collection
+    if (col.tape_designs or 0) > 0 or (col.tape_generators or 0) > 0 or (col.tape_slots or 0) > 0 then
+        table.insert(totals[1], { "Tape Designs:", fmt.format_num(col.tape_designs) })
+        table.insert(totals[2], { "Tape Generators:", fmt.format_num(col.tape_generators) })
+        table.insert(totals[3], { "Tape Slots:", fmt.format_num(col.tape_slots) })
+    end
     local averages = {
         { { "Kills / Match:", string.format("%.2f", s.kills_per_match) },
           { "XP / Match:", fmt.format_num(s.xp_per_match) } },

@@ -51,11 +51,28 @@ local l85, need85 = L.get_level(4803001)
 local p, pl = L.get_prestige(4803000)
 local c = A.collection({
     player = { owned_weapons = { M4A1 = true, PARAGON = true } },
-    weapon = { M4A1 = { owned_attachments = { a = true, b = false, c = true } } },
+    weapon = {
+        M4A1 = { owned_attachments = { a = true, b = false, c = true },
+                 owned_tape_designs = { "d1" }, owned_tape_generators = { g1 = true, g2 = true }, tape_slots = 3 },
+        PARAGON = { tape_slots = 1 },
+    },
 })
-print(string.format("LVL %d %d %d %d %d %d COL %d %d", l84, need, l85, need85, p, pl, c.weapons, c.attachments))"""
+print(string.format("LVL %d %d %d %d %d %d COL %d %d %d %d %d",
+    l84, need, l85, need85, p, pl, c.weapons, c.attachments, c.tape_designs, c.tape_generators, c.tape_slots))"""
         output = run_script("print_player_stats.luau", self.players, after=after)
-        self.assertIn("LVL 84 125000 85 0 1 0 COL 2 2", output)
+        self.assertIn("LVL 84 125000 85 0 1 0 COL 2 2 1 2 4", output)
+
+    def test_tape_row_shown_only_when_nonzero(self):
+        plain = run_script("print_player_stats.luau", self.players, settings=CONSOLE_TABLES)
+        self.assertNotIn("Tape Designs:", plain)
+        tape_profile = """{
+          player = { total_kills = 1 },
+          weapon = { M4A1 = { kills = 1, owned_tape_designs = { "d1" }, owned_tape_generators = { "g1" }, tape_slots = 2 } },
+        }"""
+        with_tape = run_script("print_player_stats.luau", players_lua(tape_profile), settings=CONSOLE_TABLES)
+        self.assertIn("Tape Designs:", with_tape)
+        self.assertIn("Tape Generators:", with_tape)
+        self.assertIn("Tape Slots:", with_tape)
 
 
 @needs_luau
