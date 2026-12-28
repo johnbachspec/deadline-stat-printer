@@ -2597,9 +2597,9 @@ id,class,name,pretty_name,handling,stability,weight,horizontal_recoil,vertical_r
 ,,steyr_aug_a3sf_60mm_3x_scope,Löwenherz AUG A3SF 60mm 3x,0,0,0.26,0,-1,,,,,,,,,3000
 ,,steyr_aug_a3sf_60mm_1.5x_scope,Löwenherz AUG A3SF 60mm 1.5x,0,0,0.26,0,-1,,,,,,,,,2000
 ,aug_a3_trigger,,,,,,,,,,,,,,,,
-,,aug_a3_std_trigger,AUG A3 Std.,,2.5,0.06,,,,,,,,,,,0
-,,arid_concepts_aug_improved_trigger,Arid Concepts AUG Improved,,5,0.08,,,,,,,,,,,600
-,,b3nd3rze3_mechanical_advantage_aug_a3_trigger,B3ND3RZE3 Mechanical Advantage AUG A3 3d Printed,,7.5,0.1,1,,,,,,,,,,800
+,,aug_a3_std_trigger,AUG A3 Std.,,0,0.06,,,,,,,,,,,0
+,,arid_concepts_aug_improved_trigger,Arid Concepts AUG Improved,,2,0.08,,,,,,,,,,,600
+,,b3nd3rze3_mechanical_advantage_aug_a3_trigger,B3ND3RZE3 Mechanical Advantage AUG A3 3d Printed,,4,0.1,1,,,,,,,,,,800
 ,aug_safety,,,,,,,,,,,,,,,,
 ,,steyr_aug_a3_std_safety,Löwenherz AUG A3 Standard,0,,0.02,,,,,,,,,,,0
 ,,arid_concepts_aug_improved_safety,Arid Concepts AUG Improved,1,,0.03,,,,,,,,,,,300
@@ -3573,12 +3573,12 @@ id,class,name,pretty_name,handling,stability,weight,horizontal_recoil,vertical_r
 ,,M4A1,AR-15,20,6,0,65,85,0,0.6,1,2450,,,1,-0.094,0
 ,,QBZ95,Sanxian QBZ-95,43,53,0,55,55,0,0.4,1,2500,,,1,-0.134,25000
 ,,SA58,RSA SG58,15,23,0,85,105,0,0.75,1,1900,,,1,-0.01,20000
-,,SCAR47,HILT Defense MK-76,51,24,0,60,70,0,0.65,1,1800,,,1,-0.071,60000
+,,SCAR47,HILT Defense MK-76,46,24,0,60,70,0,0.65,1,1800,,,1,-0.071,60000
 ,,SCARH,AFT MK-17,8,25,0,75,80,0,0.6,1,1900,,,1,0.056,75000
 ,,SCARL,AFT MK-16,48,24,0,60,65,0,0.55,1,2450,,,1,-0.04,40000
 ,,G3,KF KG-31,28,19,0,70,100,0,0.55,1,1900,,,1,-0.129,30000
 ,,Remington700,Roosevelt M700,44,-6,0,80,90,0,0.2,1.2,2200,,,1,-0.155,42000
-,,AK_762,Kazarov Group AK 7.62,31,3,0,70,85,0,0.65,1,1800,,,1,-0.082,15000
+,,AK_762,Kazarov Group AK 7.62,22,10,0,70,85,0,0.65,1,1800,,,1,-0.082,15000
 ,,AK_545,Kazarov Group AK 5.45,22,10,0,65,70,0,0.4,1,2300,,,1,-0.095,5000
 ,,AK_545_Carbine,Kazarov Group AK 5.45 Carbine,20,0,0,65,70,0,0.4,1,2300,,,1,-0.152,30000
 ,,MosinNagant,Mosin Nagant M91/30 PU,62,44,0,80,90,0,0.2,1,1900,,,1,-0.213,14000
